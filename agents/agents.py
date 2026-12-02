@@ -9,13 +9,17 @@ from dataclasses import asdict
 from state import ResolutionState  
 from dotenv import load_dotenv
 from utils import select_category
+from pathlib import Path
 import os
 
 load_dotenv()
 
+BASE_DIR = Path(__file__).resolve().parent.parent
 chat = ChatOpenAI(temperature=1, api_key=os.environ["OPENAI_API_KEY"])
+embeddings = OpenAIEmbeddings(api_key=os.environ["OPENAI_API_KEY"])
 
-def analyzer_agent(state):
+
+def analyzer_agent(state: ResolutionState):
     # Uses gpt-6-luna to determine the severity of the complaint
 
     # Set up the message for the openai chat to receive
@@ -28,20 +32,72 @@ def analyzer_agent(state):
     )
 
     # Get the responce from the model and save it to the state
-    responce = chat.invoke(message, model="gpt-6-luna")
-    state.severity = select_category(responce.content)
-    return state
+    response = chat.invoke(message, model="gpt-6-luna")
+    state.severity = select_category(response.content)
+    return asdict(state)
 
 
+def investigator_agent(state: ResolutionState):
+    # Investigator Agent which collects the context from the faiss index as context
 
-def investigator_agent():
-    pass
+    # Load the vector database
+    vector_store = FAISS.load_local(
+        folder_path=BASE_DIR / "rag_database",
+        embeddings=embeddings,
+        allow_dangerous_deserialization=True
+    )
 
-def planner_agent():
-    pass
+    # Get 3 different documents from the database as context
+    sample_text = f"Supplier {state.supplier_id} - Content: {state.complaint_text}"
+    context_data = vector_store.similarity_search(sample_text, k=3)
 
-def communicator_agent():
-    pass
+    # Organize the context
+    context = "Context: \n"
+    for piece in context_data:
+        context += piece
+    state.context = context
+    return asdict(state)
+
+
+def planner_agent(state: ResolutionState):
+    # Use gpt-6-luna to create an outline of steps to solve the problem
+
+    # Set up the message for the llm
+    template = """Create an step by step outline to solve the following complaint surrounding an {issue} issue within the agricultural supply industry.
+                  Use the complaint and the following context to solve the problem to the best of your abilities.
+                  Complaint: {complaint}
+                  {context}"""
+    prompt_template = ChatPromptTemplate.from_template(template)
+    message = prompt_template.format_messages(
+        issue=state.category,
+        complaint=state.complaint_text,
+        context=state.context
+    )
+
+    # Get response from the LLM
+    response = chat.invoke(message, model="gpt-6-luna")
+    state.resolution_steps = response.content
+    return asdict(state)
+
+def communicator_agent(state: ResolutionState):
+    # Draft a responce to the user based off of the outline
+
+    # Set up the message for the llm
+    template = """Draft a customer ready responce to the following complaint surrounding an {issue} issue within the agricultural supply chain.
+              Use the complaint message and resolution outline to draft a customer ready responce
+              Complaint: {complaint}
+              Outline: {outline}"""
+    prompt_template = ChatPromptTemplate.from_template(template)
+    message = prompt_template.format_messages(
+        issue=state.category,
+        complaint=state.complaint_text,
+        outline=state.resolution_steps
+    )
+
+    # Prompt the llm for its response
+    response = chat.invoke(message, model="gpt-6-luna")
+    state.response = response.content
+    return asdict(state)
 
 def escalation_manager():
     pass
