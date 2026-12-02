@@ -1,1 +1,5 @@
+.env
 experimentation.ipynb
+rag_database
+data/processed_complaints_test.csv
+data/processed_complaints_train.csv
