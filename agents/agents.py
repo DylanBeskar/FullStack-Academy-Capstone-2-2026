@@ -20,6 +20,7 @@ embeddings = OpenAIEmbeddings(api_key=os.environ["OPENAI_API_KEY"])
 
 
 def analyzer_agent(state: ResolutionState):
+    print("Analyzer")
     # Uses gpt-6-luna to determine the severity of the complaint
 
     # Set up the message for the openai chat to receive
@@ -38,6 +39,7 @@ def analyzer_agent(state: ResolutionState):
 
 
 def investigator_agent(state: ResolutionState):
+    print("Investigator")
     # Investigator Agent which collects the context from the faiss index as context
 
     # Load the vector database
@@ -54,12 +56,13 @@ def investigator_agent(state: ResolutionState):
     # Organize the context
     context = "Context: \n"
     for piece in context_data:
-        context += piece
+        context += piece.page_content + "\n"
     state.context = context
     return asdict(state)
 
 
 def planner_agent(state: ResolutionState):
+    print("Planner")
     # Use gpt-6-luna to create an outline of steps to solve the problem
 
     # Set up the message for the llm
@@ -80,6 +83,7 @@ def planner_agent(state: ResolutionState):
     return asdict(state)
 
 def communicator_agent(state: ResolutionState):
+    print("Communicator")
     # Draft a responce to the user based off of the outline
 
     # Set up the message for the llm
@@ -100,6 +104,7 @@ def communicator_agent(state: ResolutionState):
     return asdict(state)
 
 def escalation_agent(state: ResolutionState):
+    print("Escalation")
 
     # Set up template as always
     template = """You must determine whether the following complaint surrounding a {issue} issue within the agricultural supply chain is
