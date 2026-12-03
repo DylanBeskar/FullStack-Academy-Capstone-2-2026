@@ -8,7 +8,7 @@ from langgraph.graph import END
 from dataclasses import asdict
 from state import ResolutionState  
 from dotenv import load_dotenv
-from utils import select_category
+from utils import select_category, select_escalation
 from pathlib import Path
 import os
 
@@ -99,5 +99,24 @@ def communicator_agent(state: ResolutionState):
     state.response = response.content
     return asdict(state)
 
-def escalation_manager():
-    pass
+def escalation_agent(state: ResolutionState):
+
+    # Set up template as always
+    template = """You must determine whether the following complaint surrounding a {issue} issue within the agricultural supply chain is
+                         can be resolved with the following information. You must do this by marking this case as either resolved, non-resolved, or high risk.
+                         Resolved cases can be solved by following the steps given, non-resolved needs extra work, high-risk require a lot more work and human intervention.
+                         Complaint: {complaint}
+                         Resolution Plan: {resolution_plan}
+                         Customer Response Draft: {response_draft}"""
+    prompt_template = ChatPromptTemplate.from_template(template)
+    message = prompt_template.format_messages(
+        issue=state.category,
+        complaint=state.complaint_text,
+        resolution_plan=state.resolution_steps,
+        response_draft=state.response
+    )
+
+    # Get Message from the LLM and return the response
+    response = chat.invoke(message, model="gpt-6-luna")
+    state.escalation_status = select_escalation(response.content)
+    return asdict(state)
