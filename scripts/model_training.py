@@ -5,6 +5,7 @@ from torch.functional import F
 from torch.utils.data import DataLoader, TensorDataset
 
 # Import everything else
+import os
 import pandas as pd
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -95,6 +96,14 @@ def train(data, model, optimizer, criterion):
 
     return model, total_accuracy/total_passes, total_loss/total_passes
 
+def save_model(model):
+    # Saves the weights of the model to be used later
+
+    if not os.path.exists(BASE_DIR / "models"):
+        os.mkdir(BASE_DIR / "models")
+
+    torch.save(model.state_dict(), BASE_DIR / "models" /"complaint_classifier.pth")
+
 
 # Test Function which tests the model on the test dataset
 def test(model, data, criterion):
@@ -169,5 +178,7 @@ if __name__ == "__main__":
         disp.plot(ax=axes[i], colorbar=False)
 
     plt.tight_layout()
+
+    save_model(model)
 
     print(pred)

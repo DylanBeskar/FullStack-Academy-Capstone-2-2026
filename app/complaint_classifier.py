@@ -27,9 +27,6 @@ def get_result(text):
     return match_classificaton(category)
 
 
-
-
-
 if __name__ == "__main__":
 
     st.title("Complaint Classification System")
