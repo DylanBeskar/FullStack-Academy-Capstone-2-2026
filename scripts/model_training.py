@@ -52,11 +52,11 @@ class ComplaintClassifier(nn.Module):
 
 
 # Prepare Data function which prepares the data for training
-def prepare_data(df, encoder):
+def prepare_data(df, encoder, cols):
 
     # Get the X and y tensors from the dataframe
     X_tensor = torch.tensor(encoder.encode(list(df["processed_complaint_text"])))
-    y_tensor = torch.tensor(df[[f"category_{text}" for text in df["category"].value_counts().index]].values, dtype=torch.float32)
+    y_tensor = torch.tensor(df[[f"category_{text}" for text in cols]].values, dtype=torch.float32)
 
     # Create a dataset with the X and y tensor
     tensor_dataset = TensorDataset(X_tensor, y_tensor)
@@ -143,12 +143,14 @@ if __name__ == "__main__":
     train_df =  pd.read_csv(processed_file['train'])
     test_df = pd.read_csv(processed_file['test'])
 
+    cols = train_df["category"].value_counts().index
+
     # Load encoder model from sentence transformers
     encoder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
     # Create the test and train datasets
-    train_dataset = prepare_data(train_df, encoder)
-    test_dataset = prepare_data(test_df, encoder)
+    train_dataset = prepare_data(train_df, encoder, cols)
+    test_dataset = prepare_data(test_df, encoder, cols)
 
     # Set up the model for training
     epochs = 10
@@ -178,7 +180,6 @@ if __name__ == "__main__":
         disp.plot(ax=axes[i], colorbar=False)
 
     plt.tight_layout()
+    plt.show()
 
     save_model(model)
-
-    print(pred)

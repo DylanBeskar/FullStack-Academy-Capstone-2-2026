@@ -22,7 +22,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 # Class which creates a Feed Forward Neural Network to classify complaints
-class ComplaintClassifier(nn.Module):
+class FinetunedClassifier(nn.Module):
     def __init__(self, hidden_features, hidden_layers, output_features):
         super().__init__()
 
@@ -171,7 +171,7 @@ if __name__ == "__main__":
 
     # Set up the model for training
     epochs = 10
-    model = ComplaintClassifier(512, 5, 8).to(device)
+    model = FinetunedClassifier(512, 5, 8).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(params=model.parameters(), lr=0.0001)
 
@@ -197,5 +197,6 @@ if __name__ == "__main__":
         disp.plot(ax=axes[i], colorbar=False)
 
     plt.tight_layout()
+    plt.show()
 
     save_model(model)

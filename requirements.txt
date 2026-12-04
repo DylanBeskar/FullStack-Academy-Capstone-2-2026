@@ -4,3 +4,4 @@ pip install langchain-community
 pip install openai
 pip install -U langchain-openai
 pip install streamlit
+pip install accelerate
